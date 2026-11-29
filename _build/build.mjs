@@ -290,7 +290,7 @@ const SERVICES = [
   { name: "שיקום מיני ואורולוגי", href: "/שירותים/שיקום-אורולוגי-ושיקום-מיני", icon: "heart-pulse" },
 ];
 // Latin words, emails and phone numbers read left to right inside Hebrew text
-const latin = (s) => s.replace(/(CBT-I|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+?\d[\d-]{6,}\d|[A-Za-z][A-Za-z0-9 ]*[A-Za-z0-9])/g, '<span dir="ltr">$1</span>');
+const latin = (s) => s.replace(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+?\d[\d-]{6,}\d|[A-Za-z][A-Za-z0-9 ]*[A-Za-z0-9](?:-[A-Za-z0-9]+(?: [A-Za-z0-9]+)*)*)/g, '<span dir="ltr">$1</span>');
 // [[anchor|/path]] inside data text becomes a link (the rest goes through latin)
 const rich = (s) => {
   const L = [];
