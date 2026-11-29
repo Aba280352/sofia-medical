@@ -12,6 +12,7 @@ import { REVIEWS, REVIEWS_PAGE, VIDEOS } from "./data-reviews.mjs";
 import { FAQ, FAQ_PAGE } from "./data-faq.mjs";
 import { SERVICES_PAGE } from "./data-services.mjs";
 import { NEW_SERVICE_PAGES, NEW_SERVICE_CARDS } from "./data-new-services.mjs";
+import { EXPANDED } from "./data-service-expanded.mjs";
 import { SERVICE_PAGES } from "./data-service-pages.mjs";
 import { ARTICLES } from "./data-articles.mjs";
 import { AREAS } from "./data-areas.mjs";
@@ -29,6 +30,12 @@ const icon = (name, cls = "") =>
     .replace("<svg", `<svg aria-hidden="true" focusable="false"${cls ? ` class="${cls}"` : ""}`);
 
 /* ---------- New service pages (2026-11-27): rheumatology (16) and CBT-I (17) ---------- */
+// Expanded copy (2026-11-29): same URL, title, description and H1, fuller text
+for (const [href, blocks] of Object.entries(EXPANDED)) {
+  const p = SERVICE_PAGES.find((x) => x.href === href);
+  if (!p) throw new Error("expanded page not found: " + href);
+  p.blocks = blocks;
+}
 SERVICE_PAGES.push(...NEW_SERVICE_PAGES);
 SERVICES_PAGE.push(...NEW_SERVICE_CARDS);
 // team pages keep the person; the service keyword moves to the new service pages
@@ -2143,6 +2150,18 @@ write("index.html", page({
 }
 
 // Single service pages: same URLs, titles and meta descriptions as the current site
+const plainText = (x) => x.replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, "$1");
+const serviceFaq = (p) => {
+  const start = p.blocks.findIndex((b) => b.t === "h2" && b.x === "שאלות נפוצות");
+  if (start < 0) return [];
+  const out = [];
+  for (const b of p.blocks.slice(start + 1)) {
+    if (b.t === "h2") break;
+    if (b.t === "h3") out.push({ q: plainText(b.x), a: "" });
+    else if (b.t === "p" && out.length) out[out.length - 1].a = (out[out.length - 1].a + " " + plainText(b.x)).trim();
+  }
+  return out.filter((f) => f.a);
+};
 SERVICE_PAGES.forEach((p, i) => {
   const url = SITE_URL + encodeURI(p.href);
   const svcUrl = SITE_URL + encodeURI(SERVICES_URL);
@@ -2160,6 +2179,8 @@ SERVICE_PAGES.forEach((p, i) => {
       { "@type": "ListItem", position: 2, name: "שירותים", item: svcUrl },
       { "@type": "ListItem", position: 3, name: svcShort(i), item: url } ] },
   ] };
+  const faqs = serviceFaq(p);
+  if (faqs.length) ld["@graph"].push({ "@type": "FAQPage", "@id": url + "#faq", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
   write(p.href.slice(1) + "/index.html", page({
     lang: "he", title: p.title, description: p.desc, robots: "index, follow", canonical: url,
     head: `
