@@ -285,9 +285,9 @@ const SERVICES = [
   { name: "רפואה שיקומית מתקדמת", href: "/רפואה-שיקומית-מתקדמת", icon: "accessibility" },
   { name: "טיפול בכאב", href: "/גישות-מתקדמות-לטיפול-בכאב", icon: "zap" },
   { name: "אבחון וטיפול בהפרעות שינה", href: "/אבחון-וטיפול-מקצועי-בהפרעות-שינה", icon: "moon" },
-  { name: "פיזיותרפיה מתקדמת", href: "/מאמרים/טיפול-פיזיותרפיה-בסופיה-מדיקל", icon: "person-standing" },
+  { name: "פיזיותרפיה מתקדמת", href: "/שירותים/פיזיותרפיה-מתקדמת-בסופיה-מדיקל-טיפול-מדויק-עם-ראייה-שיקומית-רחבה", icon: "person-standing" },
   { name: "שיקום נוירולוגי עם recoveriX", href: "/מאמרים/שיקום-לאחר-אירוע-מוחי-עם-recoverix-טכנולוגיה-מתקדמת-לשיקום-נוירולוגי", icon: "brain" },
-  { name: "שיקום מיני ואורולוגי", href: "/מאמרים/שיקום-מיני", icon: "heart-pulse" },
+  { name: "שיקום מיני ואורולוגי", href: "/שירותים/שיקום-אורולוגי-ושיקום-מיני", icon: "heart-pulse" },
 ];
 // Latin words, emails and phone numbers read left to right inside Hebrew text
 const latin = (s) => s.replace(/(CBT-I|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+?\d[\d-]{6,}\d|[A-Za-z][A-Za-z0-9 ]*[A-Za-z0-9])/g, '<span dir="ltr">$1</span>');
