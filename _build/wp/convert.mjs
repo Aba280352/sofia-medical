@@ -11,6 +11,11 @@ import { parse } from "node-html-parser";
 import * as csstree from "css-tree";
 
 import { fileURLToPath } from "url";
+
+// The private lead address stays out of this public repo: _build/private.json (git ignored), { "leadCopyTo": "..." }.
+// Stop when it is missing, so a rebuild never drops that recipient from the forms.
+const LEAD_COPY_TO = JSON.parse(fs.readFileSync(new URL("../private.json", import.meta.url), "utf8")).leadCopyTo;
+if (!/^\S+@\S+\.\S+$/.test(LEAD_COPY_TO || "")) throw new Error("leadCopyTo is missing in _build/private.json");
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RAW = path.join(HERE, "raw");
 const OUT = path.join(HERE, "out");
@@ -385,9 +390,11 @@ const convertForm = (form) => {
     // after sending: the thank you page in the page's language (client request 2026-11-26)
     "actions-after-submit": { $$type: "string-array", value: [S("collect-submissions"), S("email"), S("redirect")] },
     redirect_url: S(SITE_HOME + (pageLang === "he" ? "" : pageLang + "/") + "thank-you/"),
-    // leads go to the clinic (user decision 2026-11-25)
+    // leads go to Info@ and to a private address, replies go to Info@ (user decision 2026-11-29)
+    // both recipients must stay verified in Cloudflare, which sends the form emails
     email: { $$type: "emails", value: {
-      to: { $$type: "string-array", value: [S("Info@sofia-medical.com")] },
+      to: { $$type: "string-array", value: [S("Info@sofia-medical.com"), S(LEAD_COPY_TO)] },
+      "reply-to": S("Info@sofia-medical.com"),
       subject: S("פנייה חדשה מהאתר: " + (form.getAttribute("aria-label") || "השארת פרטים")),
       "from-name": S("סופיה מדיקל"),
       message: S("[all-fields]"),
