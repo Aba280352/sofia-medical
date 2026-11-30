@@ -4,7 +4,7 @@
 // usage: node make-media-logos.mjs <folder with the downloaded originals>
 import sharp from "sharp";
 import { join } from "path";
-import { mkdirSync } from "fs";
+import { mkdirSync, existsSync } from "fs";
 
 const SRC = process.argv[2];
 const OUT = join(import.meta.dirname, "..", "assets", "img", "media");
@@ -23,9 +23,11 @@ const LOGOS = {
   bhol: { file: "bhol.png", mode: "pad", pad: 22 },
   raanana: { file: "raanana.jpg", mode: "fill", crop: { left: 26, top: 20, width: 140, height: 140 } },
   instagram: { file: "instagram.png", mode: "pad", pad: 10 },
+  bamedia: { file: "bamedia.png", mode: "pad", pad: 18 },
 };
 
 for (const [key, L] of Object.entries(LOGOS)) {
+  if (!existsSync(join(SRC, L.file))) continue; // only the logos whose original is in the folder
   let img = sharp(join(SRC, L.file)).flatten({ background: WHITE });
   if (L.crop) img = img.extract(L.crop);
   let buf;

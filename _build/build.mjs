@@ -1815,6 +1815,8 @@ ${ctaBand()}
 const MEDIA_URL = "/בתקשורת";
 const MEDIA = [
   { kind: "article", outlet: "צומת השרון, כפר סבא", logo: "tzomet", title: "השיקום לא מסתיים בבית החולים: סופיה מדיקל מרחיבים את השיקום בקהילה", href: "https://www.tzomet-kfs.co.il/health/78179" },
+  // 2026-10-22, marked "מדור פרסומי" by the outlet, so the card says so too
+  { kind: "article", outlet: "Ba-media, מדור פרסומי", logo: "bamedia", title: "בלי כדורים ובלי כאבים: הטכנולוגיה שמעוררת עניין בטיפול בהפרעות זקפה", href: "https://ba-media.co.il/sofia-medic/" },
   { kind: "video", outlet: "חדשות N12", logo: "n12", title: 'ישנים מעט? אתם בסיכון לחלות במחלות כרוניות. ד"ר עלא מחאמיד על מחקר שנעשה עם 8,000 מטופלים', href: "https://www.facebook.com/Loewenstein.rehab.medicalcenter/videos/5907477409276055/" },
   { kind: "video", outlet: "רשת 13", logo: "13tv", title: "נהיגה בהשפעה: איך מתפקדים נהגים שלא ישנו כל הלילה?", href: "https://13tv.co.il/item/news/domestic/internal/driving-tired-903370040/" },
   { kind: "video", outlet: "כאן, בתוכנית על סדר היום", logo: "kan", title: "האם תנומה באמת עוזרת לשפר את תפקוד המוח?", href: "https://www.makan.org.il/content/news/makan-news/p-11626/861385/" },
