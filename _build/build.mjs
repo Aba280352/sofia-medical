@@ -15,6 +15,7 @@ import { NEW_SERVICE_PAGES, NEW_SERVICE_CARDS } from "./data-new-services.mjs";
 import { EXPANDED } from "./data-service-expanded.mjs";
 import { SERVICE_PAGES } from "./data-service-pages.mjs";
 import { ARTICLES } from "./data-articles.mjs";
+import { NEW_ARTICLES } from "./data-articles-new.mjs";
 import { AREAS } from "./data-areas.mjs";
 import { LEGAL } from "./data-legal.mjs";
 import { COVER_SLUGS } from "./make-article-covers.mjs";
@@ -43,6 +44,10 @@ PROFILES["mohammad-mahajna"].title = 'ד"ר מוחמד מחאג\'נה: מומח�
 PROFILES["mohammad-mahajna"].blocks.push({ t: "p", x: "פרטים נוספים על הייעוץ, ההכנה לפגישה והשאלות הנפוצות נמצאים בעמוד [[ראומטולוג פרטי בכפר סבא|/שירותים/ראומטולוג-פרטי]]." });
 PROFILES["vlada-guizman"].title = "ולאדה גויזמן: מומחית בהפרעות שינה | סופיה מדיקל";
 PROFILES["vlada-guizman"].blocks.push({ t: "p", x: "על שלבי הטיפול, מספר המפגשים ולמי הוא מתאים אפשר לקרוא בעמוד [[CBT-I: טיפול בנדודי שינה ללא תרופות|/שירותים/cbt-i-טיפול-בנדודי-שינה]]." });
+
+// New articles first, in the same order as their covers (make-article-covers.mjs)
+ARTICLES.unshift(...NEW_ARTICLES);
+if (ARTICLES.length !== COVER_SLUGS.length) throw new Error("articles and covers do not match");
 
 /* ---------- Business data (from the current site) ---------- */
 const CONTACT = {
@@ -298,11 +303,16 @@ const SERVICES = [
 ];
 // Latin words, emails and phone numbers read left to right inside Hebrew text
 const latin = (s) => s.replace(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+?\d[\d-]{6,}\d|[A-Za-z][A-Za-z0-9 ]*[A-Za-z0-9](?:-[A-Za-z0-9]+(?: [A-Za-z0-9]+)*)*)/g, '<span dir="ltr">$1</span>');
-// [[anchor|/path]] inside data text becomes a link (the rest goes through latin)
+// [[anchor|/path]] inside data text becomes a link, **text** becomes bold (the rest goes through latin).
+// Outside links open in a new window; an anchor with no Hebrew reads left to right as one piece.
+const richLink = (a, h) => {
+  if (!/^https?:/.test(h)) return `<a href="${h}">${latin(a)}</a>`;
+  return /[\u0590-\u05FF]/.test(a) ? `<a href="${h}" target="_blank" rel="noopener">${latin(a)}</a>` : `<a href="${h}" target="_blank" rel="noopener" dir="ltr">${esc(a)}</a>`;
+};
 const rich = (s) => {
   const L = [];
-  const t = s.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (m, a, h) => { L.push(`<a href="${h}">${latin(a)}</a>`); return "\u0000" + (L.length - 1) + "\u0000"; });
-  return latin(t).replace(/\u0000(\d+)\u0000/g, (m, i) => L[+i]);
+  const t = s.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (m, a, h) => { L.push(richLink(a, h)); return "\u0000" + (L.length - 1) + "\u0000"; });
+  return latin(t).replace(/\*\*([\s\S]+?)\*\*/g, "<strong>$1</strong>").replace(/\u0000(\d+)\u0000/g, (m, i) => L[+i]);
 };
 
 /* ---------- Insurance arrangements (client notes, 2026-11-25) ----------
@@ -848,7 +858,7 @@ function footerLanding(k) {
    titles in the center section. Headings: H1 identical to the current page,
    the existing H2 kept, the other section titles added as H2/H3. */
 const ABOUT_URL = "/אודות-סופיה-מדיקל";
-const SITE_URL = "https://www.sofia-medical.com";
+const SITE_URL = "https://sofia-medical.com";
 const ABOUT_CARDS = [
   { title: "שיקום רפואי מותאם אישית", icon: "accessibility", href: "/רפואה-שיקומית-מתקדמת", more: "על רפואה שיקומית מתקדמת",
     text: "המרכז שם דגש על שיקום רפואי מקצועי ומותאם אישית, הכולל ליווי רציף של הצוות הרב תחומי במטרה לשפר את התפקוד הגופני, הקוגניטיבי, התקשורתי והנפשי, להפחית כאב, לשפר יציבה וניידות ולהחזיר את המטופלים לחיים פעילים ועצמאיים." },
@@ -1287,11 +1297,23 @@ ${ctaBand()}
    text, author box, and a carousel of more articles with their covers.
    NEW UI copy for approval: "תוכן עניינים", "זמן קריאה", "שתפו את המאמר",
    "הקישור הועתק", "נכתב על ידי", "מאמרים נוספים". */
-const artWords = (a) => a.blocks.reduce((n, b) => n + (Array.isArray(b.x) ? b.x.join(" ") : b.t === "video" ? "" : b.x).split(/\s+/).filter(Boolean).length, 0);
+const artText = (b) => (b.t === "video" || b.t === "src" ? "" : b.t === "table" ? [b.head, ...b.rows].flat().join(" ") : Array.isArray(b.x) ? b.x.join(" ") : b.x).replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, "$1").replace(/\*\*/g, "");
+const artWords = (a) => a.blocks.reduce((n, b) => n + artText(b).split(/\s+/).filter(Boolean).length, 0);
 const readTime = (a) => { const m = Math.max(1, Math.round(artWords(a) / 200)); return m === 1 ? "דקה אחת" : `${m} דקות`; };
 const artToc = (a) => a.blocks.filter((b) => b.t === "h2").map((b, k) => ({ id: `sec-${k + 1}`, x: b.x }));
 
+// Tables are built from plain elements with table roles, because Elementor cannot output <table>.
+// On phones every row becomes a card and data-label names each cell.
+const artTable = (b) => {
+  const cell = (x, i) => `<p class="sm-ptable__cell" role="cell" data-label="${esc(b.head[i])}">${rich(x)}</p>`;
+  return `<div class="sm-ptable sm-ptable--${b.head.length}" role="table" aria-label="${esc(b.head.join(", "))}">
+          <div class="sm-ptable__row sm-ptable__row--head" role="row">${b.head.map((x) => `<p class="sm-ptable__cell" role="columnheader">${latin(x)}</p>`).join("")}</div>
+          ${b.rows.map((r) => `<div class="sm-ptable__row" role="row">${r.map(cell).join("")}</div>`).join("\n          ")}
+        </div>`;
+};
+
 const artBlocks = (a) => {
+  const item = a.blocks.some((b) => b.t === "note") ? rich : svcItem; // the new articles mark their own bold text
   const h2s = a.blocks.filter((b) => b.t === "h2").length;
   const formAt = h2s >= 3 ? Math.ceil(h2s / 2) + 1 : -1; // before this h2 (1 based)
   let k = 0, out = [], formDone = false;
@@ -1303,8 +1325,12 @@ const artBlocks = (a) => {
       continue;
     }
     if (b.t === "h3") out.push(`<h3 class="sm-prose__h3">${latin(b.x)}</h3>`);
-    else if (b.t === "p") out.push(`<p>${latin(b.x)}</p>`);
-    else if (b.t === "ul") out.push(`<ul class="sm-prose__list" role="list">${b.x.map((x) => `<li>${svcItem(x)}</li>`).join("")}</ul>`);
+    else if (b.t === "p") out.push(`<p>${rich(b.x)}</p>`);
+    else if (b.t === "ul") out.push(`<ul class="sm-prose__list" role="list">${b.x.map((x) => `<li>${item(x)}</li>`).join("")}</ul>`);
+    else if (b.t === "ol") out.push(`<ol class="sm-prose__list sm-prose__list--num" role="list">${b.x.map((x) => `<li>${item(x)}</li>`).join("")}</ol>`);
+    else if (b.t === "src") out.push(`<ul class="sm-prose__list sm-prose__list--src" role="list">${b.x.map((x) => `<li>${rich(x)}</li>`).join("")}</ul>`);
+    else if (b.t === "note") out.push(`<p class="sm-prose__note">${rich(b.x)}</p>`);
+    else if (b.t === "table") out.push(artTable(b));
     else if (b.t === "check") out.push(`<ul class="sm-prose__check" role="list">${b.x.map((x) => `<li>${icon("check", "sm-ico")}<span>${svcItem(x)}</span></li>`).join("")}</ul>`);
     else if (b.t === "video") out.push(`<div class="sm-prose__video"><iframe src="https://www.youtube-nocookie.com/embed/${b.x}" title="סרטון: ${esc(a.h1)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`);
   }
@@ -1312,21 +1338,21 @@ const artBlocks = (a) => {
   return out.join("\n        ");
 };
 
-const artForm = () => `<aside class="sm-inform" aria-labelledby="inform-title">
+const artForm = (pos = "") => `<aside class="sm-inform${pos ? " sm-inform--" + pos : ""}" aria-labelledby="inform-title${pos ? "-" + pos : ""}">
           <div class="sm-inform__text">
-            <p class="sm-inform__title" id="inform-title">השאירו פרטים <span class="hl">ונחזור אליכם</span></p>
+            <p class="sm-inform__title" id="inform-title${pos ? "-" + pos : ""}">השאירו פרטים <span class="hl">ונחזור אליכם</span></p>
             <p class="sm-inform__sub">קיימים הסדרים עם כללית מושלם, <span dir="ltr">BWell</span> ומגדל לייעוץ רפואי בתחום השיקום וטיפול בכאב</p>
           </div>
           <form class="sm-inform__form" action="#" method="post" aria-label="השארת פרטים">
-            <div class="sm-inform__field"><label for="in-name">שם מלא</label><input id="in-name" name="name" type="text" autocomplete="name" required></div>
-            <div class="sm-inform__field"><label for="in-phone">טלפון</label><input id="in-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required dir="rtl"></div>
+            <div class="sm-inform__field"><label for="in-name${pos}">שם מלא</label><input id="in-name${pos}" name="name" type="text" autocomplete="name" required></div>
+            <div class="sm-inform__field"><label for="in-phone${pos}">טלפון</label><input id="in-phone${pos}" name="phone" type="tel" inputmode="tel" autocomplete="tel" required dir="rtl"></div>
             <button class="btn btn-cta" type="submit">השארת פרטים ${icon("arrow-left", "sm-ico sm-ico--arrow")}</button>
             <p class="sm-inform__note">בשליחת הטופס אני מאשר/ת את <a href="/privacy">מדיניות הפרטיות</a>.</p>
           </form>
         </aside>`;
 
 const artShare = (a, where) => {
-  const url = SITE_URL + encodeURI(a.href), t = encodeURIComponent(a.h1), u = encodeURIComponent(url);
+  const url = SITE_URL + encodeURI(a.href) + "/", t = encodeURIComponent(a.h1), u = encodeURIComponent(url);
   const nw = `<span class="sm-sr"> (נפתח בחלון חדש)</span>`;
   return `<div class="sm-share" role="group" aria-label="שתפו את המאמר">
         <span class="sm-share__label">שתפו את המאמר</span>
@@ -1354,7 +1380,7 @@ const artCard = (x) => {
 const articleMain = (a, i) => {
   const toc = artToc(a);
   const related = [...ARTICLES.filter((x, k) => k !== i && x.topic === a.topic), ...ARTICLES.filter((x, k) => k !== i && x.topic !== a.topic)].slice(0, 10);
-  const tocList = toc.map((t) => `<li><a href="#${t.id}">${latin(t.x)}</a></li>`).join("");
+  const tocList = toc.map((t) => `<li><a href="#${t.id}"><span>${latin(t.x)}</span></a></li>`).join("");
   return `
 <main id="main" tabindex="-1">
 <section class="sm-phero sm-phero--art" aria-labelledby="art-h1">
@@ -1384,6 +1410,7 @@ const articleMain = (a, i) => {
 <section class="sm-svcpage sm-artpage">
   <div class="sm-wrap sm-svcpage__grid">
     <div class="sm-artpage__main">
+      ${artForm("top")}
       ${toc.length ? `<details class="sm-toc sm-toc--mobile"><summary>${icon("list", "sm-ico")}<span>תוכן עניינים</span>${icon("chevron-down", "sm-ico sm-toc__chev")}</summary><ol role="list">${tocList}</ol></details>` : ""}
       <article class="sm-prose">
         ${artBlocks(a)}
@@ -2020,7 +2047,7 @@ write("index.html", page({
   // Exact meta description of the current homepage (kept for SEO)
   description: "מרכז מוביל לשיקום רפואי, פיזיותרפיה, טיפול בכאב והפרעות שינה עם צוות רב-תחומי וטכנולוגיות מתקדמות. טיפול מותאם למבוגרים וילדים בכל הארץ. צרו קשר לייעוץ אישי.",
   robots: "index, follow",
-  canonical: "https://www.sofia-medical.com/",
+  canonical: "https://sofia-medical.com/",
   head: `
 <link rel="preload" as="image" type="image/webp" media="(min-width: 1025px)" imagesrcset="/assets/img/hero/hero-clinic-1280.webp 1280w, /assets/img/hero/hero-clinic-1920.webp 1920w, /assets/img/hero/hero-clinic-2560.webp 2560w" imagesizes="100vw" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" media="(max-width: 1024px)" imagesrcset="/assets/img/hero/hero-clinic-m-480.webp 480w, /assets/img/hero/hero-clinic-m-768.webp 768w, /assets/img/hero/hero-clinic-m-1080.webp 1080w" imagesizes="100vw" fetchpriority="high">
@@ -2034,7 +2061,7 @@ write("index.html", page({
 <script src="/assets/js/reviews.js" defer></script>
 <link rel="stylesheet" href="/assets/css/faq.css">
 <link rel="stylesheet" href="/assets/css/footer.css">
-<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "סופיה מדיקל", url: "https://www.sofia-medical.com/", logo: "https://www.sofia-medical.com/assets/img/logo-icon.png", telephone: "+972-50-465-1970", email: CONTACT.email, address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" }, medicalSpecialty: ["PhysicalMedicineAndRehabilitation", "SleepMedicine", "PainManagement"], sameAs: ["https://www.facebook.com/profile.php?id=61583510784516", "https://www.instagram.com/sofiamedical12/"] })}</script>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "סופיה מדיקל", url: "https://sofia-medical.com/", logo: "https://sofia-medical.com/assets/img/logo-icon.png", telephone: "+972-50-465-1970", email: CONTACT.email, address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" }, medicalSpecialty: ["PhysicalMedicineAndRehabilitation", "SleepMedicine", "PainManagement"], sameAs: ["https://www.facebook.com/profile.php?id=61583510784516", "https://www.instagram.com/sofiamedical12/"] })}</script>
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) })}</script>`,
   body: header("he", "/") + heroHome() + footer(),
 }));
@@ -2240,8 +2267,11 @@ ARTICLES.forEach((a, i) => {
   const img = SITE_URL + `/assets/img/articles/${COVER_SLUGS[i]}-1200.webp`;
   const graph = [
     { "@type": "MedicalWebPage", "@id": url + "#page", url, name: a.title, description: a.desc, inLanguage: "he-IL",
-      mainEntity: { "@id": url + "#article" }, primaryImageOfPage: img, breadcrumb: { "@id": url + "#crumbs" } },
-    { "@type": "Article", "@id": url + "#article", headline: a.h1, description: a.desc, image: img, wordCount: artWords(a), inLanguage: "he-IL", mainEntityOfPage: url,
+      mainEntity: { "@id": url + "#article" }, primaryImageOfPage: { "@id": url + "#image" }, breadcrumb: { "@id": url + "#crumbs" },
+      ...(a.reviewer ? { lastReviewed: a.published, reviewedBy: { "@id": SITE_URL + "/#ala-mahamid" } } : {}) },
+    { "@type": "ImageObject", "@id": url + "#image", url: img, contentUrl: img, width: 1200, height: 675 },
+    ...(a.reviewer ? [{ "@type": "Person", "@id": SITE_URL + "/#ala-mahamid", name: 'ד"ר עלא מחאמיד', jobTitle: ALA_ROLE, url: SITE_URL + encodeURI("/הצוות/ד-ר-עלא-מחאמיד"), worksFor: { "@id": clinicId } }] : []),
+    { "@type": "Article", "@id": url + "#article", headline: a.h1, description: a.desc, image: { "@id": url + "#image" }, ...(a.published ? { datePublished: a.published, dateModified: a.published } : {}), wordCount: artWords(a), inLanguage: "he-IL", mainEntityOfPage: url,
       author: { "@id": clinicId }, publisher: { "@id": clinicId } },
     { "@type": "MedicalClinic", "@id": clinicId, name: "סופיה מדיקל", url: SITE_URL + "/", logo: SITE_URL + "/assets/img/logo-icon.png", telephone: "+972-50-465-1970",
       address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" } },

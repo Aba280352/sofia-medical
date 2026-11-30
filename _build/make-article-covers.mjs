@@ -7,8 +7,15 @@ import { mkdirSync, existsSync, statSync } from "node:fs";
 const OUT = "../assets/img/articles";
 mkdirSync(OUT, { recursive: true });
 const P = "https://pikaso.cdnpk.net/private/production/";
-const T = "?token=exp=1795737600~hmac=";
+const T = (exp = "1795737600") => `?token=exp=${exp}~hmac=`;
 const COVERS = [
+  // 2026-11-30: the 6 articles Dr. Alaa approved (same order as data-articles-new.mjs)
+  ["vestibular-physiotherapy", "6206562118", "15bcfb3c853e9ae344ece4f5604b4ed85dbe58e80eb3eee1982fd1fff7da9045", "1796256000"],
+  ["pelvic-floor-physiotherapy", "6206561507", "ca226f6401e26623aef48e81f1fbaa8502ff370ed9087d480f72f74dd6f029b7", "1796256000"],
+  ["narcolepsy-mslt-mwt", "6206561991", "928452125339538b5cc2bf3ffab6bbecc33c0732f723a5bd75496871911b2db6", "1796256000"],
+  ["lymphatic-drainage", "6206562729", "4c988cb05993a50e31112e1da323a45483148dfb98c62f23b2e13f0b2c38f1ef", "1796256000"],
+  ["cpap-machine-masks", "6206563006", "799246d8befb4428636a54fadf488546694f6fb2c453aa1c030acb91fbaf33f5", "1796256000"],
+  ["shockwave-heel-spur", "6206563367", "e6d48b46f0c8a71f7a1583d84d953c351838c2024c34bdc57b2ac75ed84429d6", "1796256000"],
   ["ambulatory-rehabilitation", "6143974308", "c2452c741b58acf822183b536dec6754d169f07ba1e14df880f26857d169c82c"],
   ["sleep-disorders-driving", "6143973724", "91772d72ed68bc19e756cf7aa13ed38a7545b676766adf94d466253a2f3f44a9"],
   ["sofia-medical-clinic", "6143974931", "3231e3ca676ebc96ccad3e64382c9c7c11278029f8ead3730ad4d45abe6d8e52"],
@@ -42,9 +49,9 @@ const COVERS = [
 export const COVER_SLUGS = COVERS.map((c) => c[0]);
 
 if (import.meta.url.endsWith("make-article-covers.mjs") && process.argv[1]?.endsWith("make-article-covers.mjs")) {
-  await Promise.all(COVERS.map(async ([slug, id, h]) => {
+  await Promise.all(COVERS.map(async ([slug, id, h, exp]) => {
     if (existsSync(`${OUT}/${slug}-1200.webp`)) return;
-    const buf = Buffer.from(await (await fetch(`${P}${id}/render.png${T}${h}`)).arrayBuffer());
+    const buf = Buffer.from(await (await fetch(`${P}${id}/render.png${T(exp)}${h}`)).arrayBuffer());
     // keep each cover under 100KB: step the quality down until it fits
     for (const q of [74, 68, 62, 56, 50]) {
       await sharp(buf).resize(1200, 675, { fit: "cover" }).webp({ quality: q, effort: 6 }).toFile(`${OUT}/${slug}-1200.webp`);

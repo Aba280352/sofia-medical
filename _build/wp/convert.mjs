@@ -425,7 +425,18 @@ for (const f of files) {
   const main = root.querySelector("main");
   const headEl = root.querySelector("head");
   const meta = (n) => headEl.querySelector(`meta[name="${n}"]`)?.getAttribute("content") || "";
-  const jsonld = headEl.querySelectorAll('script[type="application/ld+json"]').map((s) => s.rawText.trim()).concat(body.querySelectorAll('script[type="application/ld+json"]').map((s) => s.rawText.trim()));
+  const jsonld0 = headEl.querySelectorAll('script[type="application/ld+json"]').map((s) => s.rawText.trim()).concat(body.querySelectorAll('script[type="application/ld+json"]').map((s) => s.rawText.trim()));
+  // schema URLs must match the live ones: pages end with "/", files live under uploads/sofia
+  const ldFix = (v) => {
+    if (Array.isArray(v)) return v.map(ldFix);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ldFix(x)]));
+    const base = SITE_HOME.slice(0, -1);
+    if (typeof v !== "string" || !v.startsWith(base)) return v;
+    if (v.startsWith(base + "/assets/")) return base + UP + v.slice((base + "/assets").length);
+    const [, p, hash] = v.match(/^([^#]*)(#.*)?$/);
+    return (p.endsWith("/") ? p : p + "/") + (hash || "");
+  };
+  const jsonld = jsonld0.map((j) => JSON.stringify(ldFix(JSON.parse(j))));
   // everything in <body> before <main> is the header area, after it the footer area
   const before = [], after = [];
   let seen = false;
