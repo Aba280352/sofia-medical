@@ -61,6 +61,26 @@ add_action( 'wp_head', function () {
 	}
 }, 2 );
 
+/* link previews (WhatsApp, Facebook, LinkedIn) */
+add_action( 'wp_head', function () {
+	$d = sofia_seo_data();
+	if ( ! $d || empty( $d['title'] ) ) { return; }
+	$locales = [ 'he' => 'he_IL', 'en' => 'en_US', 'ru' => 'ru_RU', 'ar' => 'ar_AR' ];
+	$og = [
+		'og:type'        => $d['og_type'] ?? 'website',
+		'og:locale'      => $locales[ $d['lang'] ?? 'he' ] ?? 'he_IL',
+		'og:site_name'   => 'סופיה מדיקל',
+		'og:title'       => $d['title'],
+		'og:description' => $d['description'] ?? '',
+		'og:url'         => is_front_page() ? home_url( '/' ) : get_permalink( get_queried_object_id() ),
+		'og:image'       => ! empty( $d['image'] ) ? $d['image'] : content_url( 'uploads/sofia/img/og-default.jpg' ),
+	];
+	foreach ( $og as $k => $v ) {
+		if ( '' !== $v ) { echo '<meta property="' . esc_attr( $k ) . '" content="' . esc_attr( $v ) . "\">\n"; }
+	}
+	echo "<meta name=\"twitter:card\" content=\"summary_large_image\">\n";
+}, 3 );
+
 /* the language landing pages (en/ru/ar) */
 add_filter( 'language_attributes', function ( $out ) {
 	$d = sofia_seo_data();
@@ -131,12 +151,30 @@ add_filter( 'redirect_canonical', function ( $redirect ) {
 add_filter( 'hello_elementor_enqueue_style', '__return_false' );
 add_filter( 'hello_elementor_enqueue_theme_style', '__return_false' );
 
-/* 301: www and the old temporary address -> the main domain (front end only; REST, admin and login are untouched) */
+/* 301: www and the old temporary address -> the main domain, pages without the final slash, and empty date archives
+   (front end only; REST, admin and login are untouched) */
 add_action( 'template_redirect', function () {
 	$main = parse_url( home_url(), PHP_URL_HOST );
 	$host = strtolower( (string) ( $_SERVER['HTTP_HOST'] ?? '' ) );
-	if ( ! $main || ! $host || $host === $main || is_preview() ) { return; }
-	wp_redirect( 'https://' . $main . ( $_SERVER['REQUEST_URI'] ?? '/' ), 301, 'Sofia Medical' );
+	if ( ! $main || ! $host || is_preview() ) { return; }
+	$uri = (string) ( $_SERVER['REQUEST_URI'] ?? '/' );
+	$go  = $host !== $main;
+	$get = in_array( strtoupper( $_SERVER['REQUEST_METHOD'] ?? 'GET' ), [ 'GET', 'HEAD' ], true ) && ! isset( $_GET['elementor-preview'] );
+	if ( $get ) {
+		[ $path, $query ] = array_pad( explode( '?', $uri, 2 ), 2, null );
+		// one address per page: /page -> /page/ (the canonical one)
+		if ( is_page() && ! is_front_page() && substr( $path, -1 ) !== '/' && get_post_meta( get_queried_object_id(), '_sofia_url', true ) ) {
+			$uri = $path . '/' . ( null !== $query && '' !== $query ? '?' . $query : '' );
+			$go  = true;
+		}
+		// WordPress date archives (/?w=, /?m=, /2026/11/): the site has no posts, so these are empty pages
+		if ( is_date() || ( '/' === $path && ! is_front_page() && array_intersect( array_keys( $_GET ), [ 'w', 'm', 'year', 'monthnum', 'day' ] ) ) ) {
+			$uri = '/';
+			$go  = true;
+		}
+	}
+	if ( ! $go ) { return; }
+	wp_redirect( 'https://' . $main . $uri, 301, 'Sofia Medical' );
 	exit;
 }, 0 );
 

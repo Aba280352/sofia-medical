@@ -859,6 +859,13 @@ function footerLanding(k) {
    the existing H2 kept, the other section titles added as H2/H3. */
 const ABOUT_URL = "/אודות-סופיה-מדיקל";
 const SITE_URL = "https://sofia-medical.com";
+// schema.org MedicalSpecialty values only (the official validator rejects anything else)
+const CLINIC_SPECIALTIES = ["Physiotherapy", "Neurologic", "Musculoskeletal", "Rheumatologic", "Urologic"].map((x) => "https://schema.org/" + x);
+const CLINIC_GEO = { "@type": "GeoCoordinates", latitude: 32.1753704, longitude: 34.9276833 };
+const CLINIC_HOURS = [
+  { "@type": "OpeningHoursSpecification", dayOfWeek: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "09:00", closes: "19:00" },
+  { "@type": "OpeningHoursSpecification", dayOfWeek: "Friday", opens: "09:00", closes: "13:00" },
+];
 const ABOUT_CARDS = [
   { title: "שיקום רפואי מותאם אישית", icon: "accessibility", href: "/רפואה-שיקומית-מתקדמת", more: "על רפואה שיקומית מתקדמת",
     text: "המרכז שם דגש על שיקום רפואי מקצועי ומותאם אישית, הכולל ליווי רציף של הצוות הרב תחומי במטרה לשפר את התפקוד הגופני, הקוגניטיבי, התקשורתי והנפשי, להפחית כאב, לשפר יציבה וניידות ולהחזיר את המטופלים לחיים פעילים ועצמאיים." },
@@ -2063,7 +2070,8 @@ write("index.html", page({
 <script src="/assets/js/reviews.js" defer></script>
 <link rel="stylesheet" href="/assets/css/faq.css">
 <link rel="stylesheet" href="/assets/css/footer.css">
-<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "סופיה מדיקל", url: "https://sofia-medical.com/", logo: "https://sofia-medical.com/assets/img/logo-icon.png", telephone: "+972-50-465-1970", email: CONTACT.email, address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" }, medicalSpecialty: ["PhysicalMedicineAndRehabilitation", "SleepMedicine", "PainManagement"], sameAs: ["https://www.facebook.com/profile.php?id=61583510784516", "https://www.instagram.com/sofiamedical12/"] })}</script>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "סופיה מדיקל", url: "https://sofia-medical.com/", logo: "https://sofia-medical.com/assets/img/logo-icon.png", telephone: "+972-50-465-1970", email: CONTACT.email, address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" }, image: SITE_URL + "/assets/img/about/dr-ala-mahamid-desk-1400.webp", geo: CLINIC_GEO, openingHoursSpecification: CLINIC_HOURS, medicalSpecialty: CLINIC_SPECIALTIES, sameAs: ["https://www.facebook.com/profile.php?id=61583510784516", "https://www.instagram.com/sofiamedical12/"] })}</script>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", "@id": SITE_URL + "/#website", name: "סופיה מדיקל", alternateName: "Sofia Medical", url: SITE_URL + "/", inLanguage: "he-IL", publisher: { "@id": SITE_URL + "/#clinic" } })}</script>
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) })}</script>`,
   body: header("he", "/") + heroHome() + footer(),
 }));
@@ -2076,7 +2084,7 @@ write("index.html", page({
   const img = SITE_URL + "/assets/img/about/dr-ala-mahamid-desk-1400.webp";
   const clinic = { "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "סופיה מדיקל", url: SITE_URL + "/", telephone: "+972-50-465-1970", email: CONTACT.email,
     address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" },
-    medicalSpecialty: ["PhysicalMedicineAndRehabilitation", "SleepMedicine", "PainManagement"] };
+    medicalSpecialty: CLINIC_SPECIALTIES };
   const ld = { "@context": "https://schema.org", "@graph": [
     { "@type": "AboutPage", "@id": url + "#page", url, name: title, description, inLanguage: "he-IL", primaryImageOfPage: img,
       about: { "@id": clinic["@id"] }, breadcrumb: { "@id": url + "#crumbs" } },
@@ -2153,7 +2161,7 @@ write("index.html", page({
     { "@type": "MedicalClinic", "@id": clinicId, name: "סופיה מדיקל", url: SITE_URL + "/", telephone: "+972-50-465-1970", email: CONTACT.email,
       address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" } },
     { "@type": "ItemList", "@id": url + "#services", numberOfItems: SERVICES_PAGE.length, itemListElement: SERVICES_PAGE.map((c, i) => ({
-      "@type": "ListItem", position: i + 1, item: { "@type": "MedicalProcedure", name: c.title, description: c.text.join(" "), url: SITE_URL + encodeURI(c.href),
+      "@type": "ListItem", position: i + 1, item: { "@type": "Service", name: c.title, description: c.text.join(" "), url: SITE_URL + encodeURI(c.href),
         provider: { "@id": clinicId } } })) },
     { "@type": "BreadcrumbList", "@id": url + "#crumbs", itemListElement: [
       { "@type": "ListItem", position: 1, name: "בית", item: SITE_URL + "/" },
@@ -2314,12 +2322,10 @@ ARTICLES.forEach((a, i) => {
     { "@type": "ContactPage", "@id": url + "#page", url, name: title, description, inLanguage: "he-IL", about: { "@id": clinicId }, breadcrumb: { "@id": url + "#crumbs" } },
     { "@type": "MedicalClinic", "@id": clinicId, name: "סופיה מדיקל", url: SITE_URL + "/", telephone: "+972-50-465-1970", email: CONTACT.email,
       address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" },
-      geo: { "@type": "GeoCoordinates", latitude: 32.1753704, longitude: 34.9276833 },
+      geo: CLINIC_GEO,
       contactPoint: [{ "@type": "ContactPoint", telephone: "+972-50-465-1970", contactType: "customer service", availableLanguage: ["he", "ar", "ru", "en"] },
         { "@type": "ContactPoint", telephone: "+972-9-740-0009", contactType: "customer service" }],
-      openingHoursSpecification: [
-        { "@type": "OpeningHoursSpecification", dayOfWeek: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "09:00", closes: "19:00" },
-        { "@type": "OpeningHoursSpecification", dayOfWeek: "Friday", opens: "09:00", closes: "13:00" }] },
+      openingHoursSpecification: CLINIC_HOURS },
     { "@type": "BreadcrumbList", "@id": url + "#crumbs", itemListElement: [
       { "@type": "ListItem", position: 1, name: "בית", item: SITE_URL + "/" },
       { "@type": "ListItem", position: 2, name: "צור קשר", item: url } ] },
@@ -2376,7 +2382,7 @@ ARTICLES.forEach((a, i) => {
 {
   const clinicId = SITE_URL + "/#clinic";
   const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: [["בית", SITE_URL + "/"], ...items].map(([n, u], k) => ({ "@type": "ListItem", position: k + 1, name: n, item: u })) });
-  const videoLd = (v, i) => ({ "@type": "VideoObject", name: `המלצת וידאו ${i + 1}, סופיה מדיקל`, description: v.desc, thumbnailUrl: SITE_URL + `/assets/video/testimonial-${v.id}.webp`, contentUrl: SITE_URL + `/assets/video/testimonial-${v.id}.mp4`, publisher: { "@id": clinicId } });
+  const videoLd = (v, i) => ({ "@type": "VideoObject", name: `המלצת וידאו ${i + 1}, סופיה מדיקל`, description: v.desc, thumbnailUrl: SITE_URL + `/assets/video/testimonial-${v.id}.webp`, contentUrl: SITE_URL + `/assets/video/testimonial-${v.id}.mp4`, uploadDate: "2026-11-25T20:28:15+02:00", publisher: { "@id": clinicId } });
   const head = (title, description, url, extra, ld) => `
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
@@ -2398,8 +2404,8 @@ ${extra}
     const description = "מטופלים מספרים על תהליכי טיפול, מקצועיות הצוות והתוצאות שהשיגו בסופיה מדיקל, עם דוגמאות לשיפור תפקוד והפחתת כאב וליווי אישי לאורך כל הדרך.";
     const ld = [
       { "@type": "WebPage", "@id": url + "#page", url, name: title, description, inLanguage: "he-IL", about: { "@id": clinicId } },
-      { "@type": "MedicalClinic", "@id": clinicId, name: "סופיה מדיקל", url: SITE_URL + "/",
-        review: REVIEWS_PAGE.map((r) => ({ "@type": "Review", reviewBody: r.quote, author: { "@type": "Person", name: r.name.split(",")[0] } })) },
+      { "@type": "MedicalClinic", "@id": clinicId, name: "סופיה מדיקל", url: SITE_URL + "/", telephone: "+972-50-465-1970",
+        address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" } },
       crumbs([["המלצות", url]]),
     ];
     write("המלצות/index.html", page({ lang: "he", title, description, robots: "index, follow", canonical: url,

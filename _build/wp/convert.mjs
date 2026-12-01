@@ -437,6 +437,15 @@ for (const f of files) {
     return (p.endsWith("/") ? p : p + "/") + (hash || "");
   };
   const jsonld = jsonld0.map((j) => JSON.stringify(ldFix(JSON.parse(j))));
+  // a page that refers to the clinic also says who the clinic is
+  const clinicRef = '"@id":"' + SITE_HOME + '#clinic"';
+  if (jsonld.some((j) => j.includes(clinicRef)) && !jsonld.some((j) => j.includes('"@type":"MedicalClinic"'))) {
+    jsonld.push(JSON.stringify({ "@context": "https://schema.org", "@type": "MedicalClinic", "@id": SITE_HOME + "#clinic", name: "סופיה מדיקל", url: SITE_HOME, telephone: "+972-50-465-1970",
+      address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" } }));
+  }
+  // image for link previews (og:image); pages without one use the default in sofia-site.php
+  const image = ldFix(headEl.querySelector('meta[property="og:image"]')?.getAttribute("content") || "");
+  const ogType = headEl.querySelector('meta[property="og:type"]')?.getAttribute("content") || "website";
   // everything in <body> before <main> is the header area, after it the footer area
   const before = [], after = [];
   let seen = false;
@@ -458,7 +467,7 @@ for (const f of files) {
     url, slug, lang, dir: root.querySelector("html").getAttribute("dir"), landing,
     css: [...html.matchAll(/assets\/css\/([\w-]+)\.css/g)].map((m) => m[1]),
     title: headEl.querySelector("title").text, description: meta("description"), robots: meta("robots"),
-    jsonld, h1: main.querySelector("h1")?.text.trim() || "",
+    jsonld, image, ogType, h1: main.querySelector("h1")?.text.trim() || "",
     header: landing ? doc("lhead:" + url, before) : null,
     footer: landing ? doc("lfoot:" + url, after) : null,
   });
