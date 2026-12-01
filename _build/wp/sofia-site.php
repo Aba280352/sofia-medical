@@ -96,6 +96,20 @@ add_action( 'wp_enqueue_scripts', function () {
 	}
 } );
 
+/* home hero picture: start loading it at once, the phone one on phones and the wide one on computers
+   (same srcset as the picture itself, so it is never downloaded twice) */
+add_action( 'wp_head', function () {
+	if ( ! is_front_page() ) { return; }
+	$map = get_option( 'sofia_media_map', [] );
+	foreach ( [ 'img/hero/hero-clinic-m-1080.webp' => '(max-width: 1024px)', 'img/hero/hero-clinic-1920.webp' => '(min-width: 1025px)' ] as $key => $media ) {
+		$id  = (int) ( $map[ $key ] ?? 0 );
+		$set = $id ? wp_get_attachment_image_srcset( $id, 'full' ) : '';
+		if ( ! $set ) { continue; }
+		echo '<link rel="preload" as="image" type="image/webp" media="' . esc_attr( $media ) . '" imagesrcset="' . esc_attr( $set ) . "\" imagesizes=\"100vw\" fetchpriority=\"high\">
+";
+	}
+}, 1 );
+
 /* fonts preload */
 add_action( 'wp_head', function () {
 	foreach ( [ 'Polin-Regular', 'Polin-Medium' ] as $f ) {
