@@ -52,7 +52,7 @@ if (ARTICLES.length !== COVER_SLUGS.length) throw new Error("articles and covers
 /* ---------- Business data (from the current site) ---------- */
 const CONTACT = {
   mobile: { display: "050-465-1970", href: "tel:+972504651970" },
-  landline: { display: "09-7400009", href: "tel:+97297400009" },
+  landline: { display: "03-3728488", href: "tel:+97233728488" },
   email: "Info@sofia-medical.com",
   address: "יוחנן הסנדלר 6, קומה 5, כפר סבא",
   maps: "https://maps.google.com/?q=%D7%99%D7%95%D7%97%D7%A0%D7%9F+%D7%94%D7%A1%D7%A0%D7%93%D7%9C%D7%A8+6%2C+%D7%A7%D7%95%D7%9E%D7%94+5%2C+%D7%9B%D7%A4%D7%A8+%D7%A1%D7%91%D7%90",
@@ -2324,7 +2324,7 @@ ARTICLES.forEach((a, i) => {
       address: { "@type": "PostalAddress", streetAddress: "יוחנן הסנדלר 6, קומה 5", addressLocality: "כפר סבא", addressCountry: "IL" },
       geo: CLINIC_GEO,
       contactPoint: [{ "@type": "ContactPoint", telephone: "+972-50-465-1970", contactType: "customer service", availableLanguage: ["he", "ar", "ru", "en"] },
-        { "@type": "ContactPoint", telephone: "+972-9-740-0009", contactType: "customer service" }],
+        { "@type": "ContactPoint", telephone: "+972-3-372-8488", contactType: "customer service" }],
       openingHoursSpecification: CLINIC_HOURS },
     { "@type": "BreadcrumbList", "@id": url + "#crumbs", itemListElement: [
       { "@type": "ListItem", position: 1, name: "בית", item: SITE_URL + "/" },
