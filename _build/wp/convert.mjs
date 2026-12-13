@@ -592,6 +592,8 @@ let js = `/* Sofia Medical site scripts (from the static build). */\n`;
 js += fs.readFileSync(path.join(HERE, "shim.js"), "utf8") + "\n";
 for (const j of JS_ORDER) js += `/* ===== ${j}.js ===== */\n` + fs.readFileSync(path.join(ASSETS, "js", j + ".js"), "utf8") + "\n";
 fs.writeFileSync(path.join(OUT, "site.js"), js);
+// the accessibility menu stays in its own files: uploads/sofia/a11y.css + a11y.js, loaded by sofia-site.php
+for (const f of ["css/a11y.css", "js/a11y.js"]) fs.copyFileSync(path.join(ASSETS, f), path.join(OUT, path.basename(f)));
 
 /* ---------- classes + media ---------- */
 const labels = [...CLASSES.keys()];

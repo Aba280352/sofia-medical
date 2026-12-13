@@ -16,7 +16,7 @@
       slides.forEach((el, i) => el.classList.toggle("is-on", i === cur));
       dots.forEach((el, i) => el.setAttribute("aria-pressed", String(i === cur)));
     };
-    const start = () => { clearInterval(timer); if (!stopped) timer = setInterval(() => { if (!hold && !document.hidden) show(cur + 1); }, 5000); };
+    const start = () => { clearInterval(timer); if (!stopped) timer = setInterval(() => { if (!hold && !document.hidden && !document.documentElement.classList.contains("a11y-still")) show(cur + 1); }, 5000); };
     dots.forEach((d, i) => d.addEventListener("click", () => { show(i); start(); }));
     root.addEventListener("pointerenter", () => { hold = true; });
     root.addEventListener("pointerleave", () => { hold = false; });

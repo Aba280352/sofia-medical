@@ -281,9 +281,10 @@ function page({ lang, title, description, robots, canonical, body, head = "" }) 
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/header.css">${lang === "he" || I18N[lang] ? `
 <link rel="stylesheet" href="/assets/css/insure.css">
-<script src="/assets/js/insure.js" defer></script>` : ""}${head}
+<script src="/assets/js/insure.js" defer></script>` : ""}${head}${process.env.WP_EXPORT ? "" : A11Y_HEAD}
 <script src="/assets/js/header.js" defer></script>
 <script src="/assets/js/form-other.js" defer></script>
+<script src="/assets/js/a11y.js" defer></script>
 </head>
 <body id="top">
 ${body}
@@ -301,6 +302,11 @@ const SERVICES = [
   { name: "שיקום נוירולוגי עם recoveriX", href: "/מאמרים/שיקום-לאחר-אירוע-מוחי-עם-recoverix-טכנולוגיה-מתקדמת-לשיקום-נוירולוגי", icon: "brain" },
   { name: "שיקום מיני ואורולוגי", href: "/שירותים/שיקום-אורולוגי-ושיקום-מיני", icon: "heart-pulse" },
 ];
+// Accessibility menu: its stylesheet, and the saved choices before the first paint (in WordPress: sofia-site.php)
+const A11Y_HEAD = `
+<link rel="stylesheet" href="/assets/css/a11y.css">
+<script>try{var a=JSON.parse(localStorage.getItem("sm-a11y"))||{};for(var k in a)if(a[k]===true)document.documentElement.classList.add("a11y-"+k)}catch(e){}</script>`;
+
 // Latin words, emails and phone numbers read left to right inside Hebrew text
 const latin = (s) => s.replace(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+?\d[\d-]{6,}\d|[A-Za-z][A-Za-z0-9 ]*[A-Za-z0-9](?:-[A-Za-z0-9]+(?: [A-Za-z0-9]+)*)*)/g, '<span dir="ltr">$1</span>');
 // [[anchor|/path]] inside data text becomes a link, **text** becomes bold (the rest goes through latin).
@@ -580,7 +586,7 @@ const footer = () => `
     <div class="sm-wrap sm-footer__bar">
       <p>זכויות יוצרים © ${new Date().getFullYear()} סופיה מדיקל. כל הזכויות שמורות.</p>
       <p class="sm-footer__credit"><a href="https://tzd-seo.org.il/" target="_blank" rel="noopener">קידום אתרים אורגני - <span dir="ltr">TZD SEO</span><span class="sm-sr"> (נפתח בחלון חדש)</span></a></p>
-      <ul class="sm-footer__legal" role="list"><li><a href="/terms">תנאי שימוש</a></li><li><a href="/privacy">פרטיות</a></li><li><a href="/accessibility">נגישות</a></li></ul>
+      <ul class="sm-footer__legal" role="list"><li><a href="/terms">תנאי שימוש</a></li><li><a href="/privacy">מדיניות פרטיות</a></li><li><a href="/accessibility">הצהרת נגישות</a></li></ul>
     </div>
   </div>
 </footer>${insureStrip()}`;
@@ -2535,7 +2541,7 @@ TEAM_PAGE.forEach((m) => {
 LEGAL.forEach((p) => {
   const url = SITE_URL + p.href;
   write(p.href.slice(1) + "/index.html", page({
-    lang: "he", title: p.title, description: p.title, robots: "index, follow", canonical: url,
+    lang: "he", title: p.title, description: p.description || p.title, robots: "index, follow", canonical: url,
     head: `
 <link rel="stylesheet" href="/assets/css/page-about.css">
 <link rel="stylesheet" href="/assets/css/page-service.css">

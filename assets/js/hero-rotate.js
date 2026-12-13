@@ -18,7 +18,7 @@
     links.forEach((el, i) => { el.hidden = i !== cur; });
     dots.forEach((el, i) => i === cur ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current"));
   };
-  const tick = () => { if (!stopped && !hold && !document.hidden) show(cur + 1); };
+  const tick = () => { if (!stopped && !hold && !document.hidden && !document.documentElement.classList.contains("a11y-still")) show(cur + 1); };
   const start = () => { clearInterval(timer); timer = setInterval(tick, DELAY); };
 
   dots.forEach((d, i) => d.addEventListener("click", () => { show(i); start(); }));

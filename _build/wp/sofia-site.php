@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Sofia Medical site
  * Description: Page titles, meta descriptions, robots, JSON-LD and the site scripts for the Sofia Medical pages (built from the static design). Design CSS lives in Elementor > Site Settings > Custom CSS.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: TZD SEO
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -95,6 +95,21 @@ add_action( 'wp_enqueue_scripts', function () {
 		wp_enqueue_script( 'sofia-site', content_url( 'uploads/sofia/site.js' ), [], (string) filemtime( $f ), true );
 	}
 } );
+
+/* accessibility menu (assets/js/a11y.js, assets/css/a11y.css): the saved choices are set before the first paint */
+function sofia_a11y_on() {
+	return ! isset( $_GET['elementor-preview'] ) && ! is_preview() && file_exists( WP_CONTENT_DIR . '/uploads/sofia/a11y.js' );
+}
+add_action( 'wp_head', function () {
+	if ( ! sofia_a11y_on() ) { return; }
+	echo '<script>try{var a=JSON.parse(localStorage.getItem("sm-a11y"))||{};for(var k in a)if(a[k]===true)document.documentElement.classList.add("a11y-"+k)}catch(e){}</script>' . "\n";
+}, 1 );
+add_action( 'wp_enqueue_scripts', function () {
+	if ( ! sofia_a11y_on() ) { return; }
+	$dir = WP_CONTENT_DIR . '/uploads/sofia/';
+	wp_enqueue_style( 'sofia-a11y', content_url( 'uploads/sofia/a11y.css' ), [], (string) filemtime( $dir . 'a11y.css' ) );
+	wp_enqueue_script( 'sofia-a11y', content_url( 'uploads/sofia/a11y.js' ), [ 'sofia-site' ], (string) filemtime( $dir . 'a11y.js' ), true );
+}, 99 );
 
 /* home hero picture: start loading it at once, the phone one on phones and the wide one on computers
    (same srcset as the picture itself, so it is never downloaded twice) */
@@ -258,7 +273,10 @@ function sofia_attr_inject( $html ) {
 		},
 		$html
 	);
-	return null === $out ? $html : $out;
+	$out = null === $out ? $html : $out;
+	// Elementor prints the media number as the id of every picture, so the same id repeats in a page
+	$ids = preg_replace( '/(<img\b[^>]*?)\sid="\d+"/', '$1', $out );
+	return null === $ids ? $out : $ids;
 }
 
 function sofia_attr_enabled() {

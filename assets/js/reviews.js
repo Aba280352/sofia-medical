@@ -63,7 +63,7 @@
   /* autoplay */
   function schedule() {
     clearTimeout(timer);
-    if (playing && !hover && !focusIn && !dragging) timer = setTimeout(() => { next(); schedule(); }, 5000);
+    if (playing && !hover && !focusIn && !dragging) timer = setTimeout(() => { if (!document.documentElement.classList.contains("a11y-still")) next(); schedule(); }, 5000);
   }
   root.addEventListener("mouseenter", () => { hover = true; schedule(); });
   root.addEventListener("mouseleave", () => { hover = false; schedule(); });
